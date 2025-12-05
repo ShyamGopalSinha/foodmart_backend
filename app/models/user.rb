@@ -5,6 +5,7 @@ has_one :cart, dependent: :destroy
 has_many :cart_items, through: :cart
 has_many :orders
 include Devise::JWT::RevocationStrategies::JTIMatcher
+  before_create :set_jti
     # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
   devise :database_authenticatable, :registerable,
@@ -13,7 +14,7 @@ include Devise::JWT::RevocationStrategies::JTIMatcher
         omniauth_providers: [:google_oauth2]
 
 # def  jwt_payload
-#  super
+#  super**
 # end
 
 def self.from_omniauth(auth)
@@ -24,9 +25,16 @@ def self.from_omniauth(auth)
    user = User.find_or_create_by(provider: auth.provider, uid: auth.uid) do |u|
     u.email = auth.info.email
     u.password = Devise.friendly_token[0, 20]
-    u.name = auth.info.name
+    u.provider = auth.provider if u.respond_to?(:provider=)
+    u.uid = auth.uid if u.respond_to?(:uid=)
   end
 
   user
 end
+
+  private
+
+  def set_jti
+    self.jti ||= SecureRandom.uuid
+  end
 end 

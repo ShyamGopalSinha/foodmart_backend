@@ -325,7 +325,7 @@ Devise.setup do |config|
       ['POST', %r{^/users$}] 
     ]
     jwt.request_formats = { user: [:json] }
-    jwt.revocation_requests =[  
+    jwt.revocation_requests =[   
       ['DELETE', %r{^/users/sign_out$}]
     ]
   end

@@ -37,9 +37,13 @@ gem "rack-cors"
 gem 'devise-jwt'
 gem 'omniauth'
 gem 'omniauth-google-oauth2'
+gem 'jwt'
 gem 'omniauth-rails_csrf_protection'
 # gem 'razorpay'
 gem 'stripe'
+
+gem 'twilio-ruby'
+
 
 
 
@@ -52,6 +56,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+  gem 'rspec-rails'
+  gem 'factory_bot_rails'
+  gem 'faker'
 end
 
 

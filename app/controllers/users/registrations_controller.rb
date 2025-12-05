@@ -1,28 +1,30 @@
-# frozen_string_literal: true
-
+# app/controllers/users/registrations_controller.rb
 class Users::RegistrationsController < Devise::RegistrationsController
   skip_before_action :authenticate_request, only: [:create]
- respond_to :json
- private
- 
- def respond_with(resource, options={})
- Rails.logger.debug"shyammmm from ruby #{resource.inspect} and #{resource.persisted?.inspect}"
- 
- if resource.persisted?
-   Rails.logger.debug"shyammmm from ruby1"
-  render json: {
-    status: {code: 201 ,message: "User created Successfully",data: resource}
-  }, status: :ok
- else
-  Rails.logger.debug"shyammmm from ruby2"
-  render json:{
-  status:{
-    message:"User could not be created! Sorry",
-    errors: resource.errors.full_messages
-  },
-  status: :unprocessable_entity
-}
-end
+  respond_to :json
 
-end
+  def create
+    Rails.logger.info"signup params #{sign_up_params.inspect}"
+    build_resource(sign_up_params)
+
+    resource.save
+    Rails.logger.info"resource errors #{resource.errors.full_messages}"
+    Rails.logger.info"resource persisted? #{resource.persisted?}"
+    if resource.persisted?
+      render json: {
+        status: { code: 200, message: 'Signed up successfully.' },
+        data: resource
+      }, status: :ok
+    else
+      render json: {
+        status: { code: 422, message: 'User could not be created successfully.', errors: resource.errors.full_messages }
+      }, status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def sign_up_params
+    params.require(:user).permit(:email, :password, :password_confirmation,:phone_number)
+  end
 end

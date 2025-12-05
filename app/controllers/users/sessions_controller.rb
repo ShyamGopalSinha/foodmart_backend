@@ -16,15 +16,12 @@ class Users::SessionsController < Devise::SessionsController
           id: resource.id,
           email: resource.email,
           is_admin: resource.is_admin
-          # Add more fields if needed
         }
       }
     }, status: :ok
   end
 
-  # ✅ Override to suppress Devise's flash expectation
   def respond_with(resource, _opts = {})
-    # No-op since we're fully handling in `create`
   end
 
   def respond_to_on_destroy

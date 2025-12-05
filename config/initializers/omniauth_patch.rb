@@ -11,7 +11,12 @@ OmniAuth::Strategies::OAuth2.class_eval do
         request.params['error_uri']
       ))
     else
-      self.access_token = build_access_token
+      # Only try to exchange a code for an access token when the callback includes a 'code' param.
+      # If the request comes from a client that POSTs a token (or other flow), skip build_access_token
+      # to avoid nil access_token errors inside strategy credential handling.
+      if request.params['code'].present?
+        self.access_token = build_access_token
+      end
 
       if access_token && access_token.respond_to?(:expired?) && access_token.expired?
         fail!(:token_expired, OmniAuth::Strategies::OAuth2::CallbackError.new(:token_expired, 'The OAuth2 token has expired'))

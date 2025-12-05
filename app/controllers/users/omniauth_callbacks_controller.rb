@@ -12,9 +12,14 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
       return
     end
 
-    user = User.find_or_create_by(email: auth.info.email) do |u|
-      u.name = auth.info.name
-      u.password = Devise.friendly_token[0, 20] # Required if you're using Devise DB auth too
+    # Prefer model helper which sets provider/uid and avoids non-existent attributes
+    user = User.from_omniauth(auth)
+    if user.nil?
+      user = User.find_or_create_by(email: auth.info.email) do |u|
+        u.password = Devise.friendly_token[0, 20]
+        u.provider = auth.provider if u.respond_to?(:provider=)
+        u.uid = auth.uid if u.respond_to?(:uid=)
+      end
     end
 
     if user.persisted?
@@ -30,7 +35,23 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
   end
 
   def failure
-    Rails.logger.error "Omniauth Failure: #{params[:message]}"
-    redirect_to root_path, alert: "Authentication failed: #{params[:message]}"
+    # Diagnostic logging to capture why OmniAuth failed (helps find nil `token` calls)
+    begin
+      omniauth_auth = request.env['omniauth.auth']
+      omniauth_error = request.env['omniauth.error']
+      omniauth_error_type = request.env['omniauth.error.type']
+      Rails.logger.error "OmniAuth failure -- omniauth.auth=#{omniauth_auth.inspect}, omniauth.error=#{omniauth_error.inspect}, omniauth.error.type=#{omniauth_error_type.inspect}, params=#{params.to_unsafe_h.except('omniauth.auth','omniauth.error','omniauth_callback').inspect}"
+      # log a backtrace if an exception object is present
+      if omniauth_error.respond_to?(:backtrace)
+        Rails.logger.error "OmniAuth error backtrace: #{omniauth_error.backtrace.join("\n")}" rescue nil
+      end
+    rescue => e
+      Rails.logger.error "Error while logging omniauth failure diagnostics: #{e.class} #{e.message}\n#{e.backtrace&.join("\n")}" rescue nil
+    ensure
+      render json: { error: "OAuth failed" }, status: :unprocessable_entity
+    end
   end
+
 end
+
+
